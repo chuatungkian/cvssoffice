@@ -621,7 +621,7 @@ const rooms=[
   {id:9,name:'Pantry',tag:'Pantry',poly:R(415,425,675,651),view:[467,562,PI/2],hub:[548,567]},
   {id:10,name:'Meeting Room 02',tag:'Meeting 02',poly:R(120,425,415,651),view:[363,541,-PI/2],hub:[277,545]},
   {id:11,name:'Rear landing',tag:'Landing',poly:R(675,425,778,499),view:[727,472,0],hub:null},
-  {id:0,name:'Outside the General Office',tag:'Entrance',poly:R(1452,425,1695,1088),view:[1640,834,-1.44],hub:[1545,876]}
+  {id:0,name:'Outside the General Office',tag:'Entrance',poly:R(1452,425,1695,1088),view:[1608,834,-1.44],hub:[1545,876]}
 ];
 const roomAtId=Object.fromEntries(rooms.map(r=>[r.id,r]));
 function insidePolygon(x,z,poly){
@@ -742,7 +742,7 @@ function pairedSlidingDoor(x1,z1,x2,z2,name){
     const [x,z]=o.put(0,offset),[dx,dz]=transform(side*travel,0,o.angle);
     return motion(x,z,0,dx,dz);
   });
-  const action=interactive(name,['Open','Close'],parts,true);
+  const action=interactive(name,['Open','Close'],parts);
   physicalDoors.push({action,x1,z1,x2,z2});
   const gap=.006,h=height-.035;
   for(const [i,side] of sides.entries()){
@@ -757,6 +757,7 @@ function pairedSlidingDoor(x1,z1,x2,z2,name){
       for(const face of [-1,1])put(side*(gap+.073),1.02,offset+face*.05,.025,.264,.041,M.chrome);
     });
   }
+  return action;
 }
 function bifold(x1,z1,x2,z2){
   const o=opening(x1,z1,x2,z2), w=o.width/6, h=2.18;
@@ -823,7 +824,7 @@ door(1320,756,1320,823,'Office door',{hinge:-1,side:1,exit:1});
 wall(1320,823,1320,872);
 windowOpening(1320,872,1320,968,{sill:.99,top:2.00,bars:false,interior:true,pane:M.electrofilm});
 wall(1320,968,1320,1020);
-pairedSlidingDoor(1452,814,1452,914,'Main sliding entrance');
+const mainEntrance=pairedSlidingDoor(1452,814,1452,914,'Main sliding entrance');
 wall(1452,914,1452,1020,{top:2.96});
 wall(1452,756,1452,814,{bottom:2.5,top:2.96,trim:false,blocking:false});
 wall(1452,814,1452,914,{bottom:2.5,top:2.96,trim:false,blocking:false});
@@ -1242,8 +1243,16 @@ const starDisplay=artwork(ctx=>{
   }
   ctx.fillStyle='#f3e8cd';ctx.fillRect(37,65,182,118);
   ctx.translate(128,0);ctx.scale(.55,1);
-  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#9c5925';ctx.font='bold 28px sans-serif';ctx.fillText('REALISING',0,94);
-  ctx.fillStyle='#63262a';ctx.font='bold 51px sans-serif';ctx.fillText('THE STAR',0,145,300);
+  ctx.textAlign='center';
+  ctx.textBaseline='middle';
+  ctx.fillStyle='#9c5925';
+  ctx.font='bold 28px sans-serif';
+  ctx.fillText('REALISING',0,85);
+  ctx.fillStyle='#63262a';
+  ctx.font='bold 47px sans-serif';
+  ctx.fillText('THE STAR',0,125,300);
+  ctx.font='bold 29px sans-serif';
+  ctx.fillText('WITHIN',0,164);
 });
 const cabinetDecal=artwork(ctx=>{
   ctx.fillStyle='#333e3b';ctx.fillRect(0,0,256,256);
@@ -1292,8 +1301,7 @@ at(0,()=>{
   e.put(0,2.70,-.015,2.15,.019,.026,M.steel);
   e.put(-1.075,1.39,-.015,.024,2.62,.027,M.steel);
   e.put(1.075,1.39,-.015,.024,2.62,.027,M.steel);
-  const entrance=physicalDoors.find(d=>d.action.name==='Main sliding entrance').action;
-  group(null,entrance,()=>{
+  group(null,mainEntrance,()=>{
     reader.put(0,1.188,.047,.065,.094,.020,M.black);
     reader.put(0,1.19,.060,.038,.035,.013,M.green);
     b(1443,1.153,803,.033,.105,.071,M.pale);
@@ -1390,6 +1398,11 @@ function orient(px,pz,yaw,pitch=.06){
   player.bob=0;focus=null;peek=null; mapDirty=true;
 }
 function visit(id){
+  if(id!==0&&!mainEntrance.open&&roomAt(player.x,player.z).id===0){
+    setMap(false);
+    showToast('Open the main entrance first');
+    return;
+  }
   const room=roomAtId[id];
   orient(...room.view,id===0?.019:.075);
   $('mapPanel').hidden=true;
